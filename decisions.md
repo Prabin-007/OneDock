@@ -1,0 +1,43 @@
+# Decisions
+
+Short records of the engineering choices in OneDock, and why. Each entry is added when the decision is made.
+
+## Model lives in a volume, not the image
+
+The embedding model is downloaded into the `ollama_models` volume. A large model in the image would slow builds and pushes, and would make swapping models harder. The trade-off is that the first start downloads the model.
+
+## HTTP calls with httpx, not the Qdrant client library
+
+The app calls Qdrant and Ollama over plain HTTP. This keeps the image smaller, reduces dependencies, and makes the actual calls easy to read.
+
+## Sources attached by code
+
+Citation URLs come from the retrieved chunk metadata, not from the model's output. The model cannot invent a source link.
+
+## Health check and depends_on
+
+`depends_on` with only `service_started` means the process was launched. A health check means it answers requests. Services are ordered by health checks, and the app still returns 503 instead of crashing if a dependency fails later.
+
+## Separate /health and /ready
+
+`/health` says the process is alive, so a failure means restart. `/ready` says it can serve traffic, so a failure means stop routing requests. Mixing them causes restart loops.
+
+## No failure state inside the app
+
+Each request retries its dependencies. Recovery after a Qdrant outage therefore needs no app restart.
+
+## Model-pull gap fixed with ollama-init
+
+`ollama list` can pass before the model is downloaded. A one-shot `ollama-init` service pulls the model, and `/ready` checks that the model is present.
+
+## Ingest as a compose profile
+
+Ingest runs only when asked (`docker compose run --rm ingest`). `docker compose up` stays focused on serving.
+
+## Deterministic point IDs
+
+Qdrant point IDs are UUID5 of the page URL and chunk index. Re-running ingest overwrites existing points instead of duplicating them.
+
+## Test packages kept out of the runtime image
+
+`pytest` lives in `requirements-dev.txt`, so the runtime image stays smaller.

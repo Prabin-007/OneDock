@@ -1,0 +1,25 @@
+# Keep the build context small and keep secrets and history out of the image.
+# Write this file BEFORE the Dockerfile. Without it, .env and .git end up inside the image.
+
+# Version control and secrets
+.git
+.gitignore
+.env
+.env.*
+!.env.example
+
+# Python caches and virtualenvs
+__pycache__
+*.pyc
+.pytest_cache
+.venv
+venv
+
+# Things the image does not need
+tests/
+eval/
+scripts/
+docker/
+*.md
+docs-src-clone/
+data/

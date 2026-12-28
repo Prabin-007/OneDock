@@ -1,0 +1,22 @@
+# Secrets: never commit the real environment file or keys
+.env
+*.pem
+*.key
+
+# Python
+__pycache__/
+*.pyc
+.pytest_cache/
+.venv/
+venv/
+
+# Local data and downloads
+docs-src-clone/
+data/
+*.log
+
+# OS and editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

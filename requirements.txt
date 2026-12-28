@@ -1,0 +1,6 @@
+# Runtime dependencies, pinned exactly so every machine installs the same versions.
+# Versions checked against PyPI on the day of pinning. Bump deliberately, not automatically.
+fastapi==0.169.1
+uvicorn==0.58.0
+httpx==0.29.0
+pydantic-settings==2.16.4
