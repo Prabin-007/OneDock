@@ -38,6 +38,10 @@ Ingest runs only when asked (`docker compose run --rm ingest`). `docker compose 
 
 Qdrant point IDs are UUID5 of the page URL and chunk index. Re-running ingest overwrites existing points instead of duplicating them.
 
+## Pinned image tags (chosen in Phase 1)
+
+Qdrant `v1.21.0` and Ollama `0.40.26` were chosen as the newest version tags listed on Docker Hub on the day of the spike, and were verified to start and answer on the user's machine. Qdrant includes `bash`, which the TCP health check needs. Re-check tags before bumping.
+
 ## Test packages kept out of the runtime image
 
 `pytest` lives in `requirements-dev.txt`, so the runtime image stays smaller.

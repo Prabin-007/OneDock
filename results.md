@@ -11,6 +11,19 @@ Every number here comes from a real run on the machine listed below. Nothing is 
 | OS | Windows 11 (version to record) |
 | Docker | Docker Desktop, WSL2 backend (version to record) |
 
+## Phase 1 spike findings (measured)
+
+| Item | Result |
+|---|---|
+| Qdrant image | `qdrant/qdrant:v1.21.0`, 290 MB; reports version 1.21.0 |
+| Qdrant has `bash` (needed for the TCP health probe) | Yes |
+| Ollama image | `ollama/ollama:0.40.26`, 8.65 GB (before any model) |
+| Ollama has `ollama` binary and `bash` | Yes |
+| `nomic-embed-text` model size | 274,302,450 bytes (about 274 MB) |
+| Embedding dimension | 768 |
+| Qdrant collection | created with 768 dims, cosine distance |
+| Round trip | one sentence embedded, stored, and found; top score 0.79 for a related question |
+
 ## Image sizes (Phases 3 and 4)
 
 | Image | Size | Source |
