@@ -22,6 +22,9 @@ def main() -> int:
     questions = json.loads(QUESTIONS_FILE.read_text(encoding="utf-8"))
     k = settings.top_k  # 5 by default
     hits = 0
+    # Reciprocal rank per question: 1/rank of the first correct page, or 0 if missed.
+    # MRR is the average of these. It rewards ranking the right page first, not just finding it.
+    reciprocal_ranks: list[float] = []
 
     try:
         for i, item in enumerate(questions, start=1):
@@ -37,8 +40,11 @@ def main() -> int:
             urls = [r["payload"].get("url") for r in results]
             if expected in urls:
                 hits += 1
-                print(f"[{i:2}] HIT  rank {urls.index(expected) + 1}: {question}")
+                rank = urls.index(expected) + 1
+                reciprocal_ranks.append(1.0 / rank)
+                print(f"[{i:2}] HIT  rank {rank}: {question}")
             else:
+                reciprocal_ranks.append(0.0)
                 print(f"[{i:2}] MISS          : {question}")
     except DependencyError as exc:
         # Qdrant or Ollama is down. Say so clearly and stop with exit code 1.
@@ -48,7 +54,9 @@ def main() -> int:
 
     total = len(questions)
     percent = (100 * hits / total) if total else 0.0
+    mrr = sum(reciprocal_ranks) / total if total else 0.0
     print(f"hit-rate@{k}: {hits}/{total} ({percent:.0f}%)")
+    print(f"MRR: {mrr:.3f}")
     return 0
 
 

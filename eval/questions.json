@@ -19,5 +19,8 @@
   {"question": "How do I load application settings from environment variables?", "expected_url": "https://fastapi.tiangolo.com/advanced/settings/"},
   {"question": "How do I run startup and shutdown code once, for example to share an HTTP client across requests?", "expected_url": "https://fastapi.tiangolo.com/advanced/lifespan/"},
   {"question": "How does FastAPI behave behind a proxy such as Nginx or Traefik?", "expected_url": "https://fastapi.tiangolo.com/advanced/behind-a-proxy/"},
-  {"question": "How do I upload a file from a client in a FastAPI endpoint?", "expected_url": "https://fastapi.tiangolo.com/tutorial/request-files/"}
+  {"question": "How do I upload a file from a client in a FastAPI endpoint?", "expected_url": "https://fastapi.tiangolo.com/tutorial/request-files/"},
+  {"question": "What does FastAPI give you for editor support?", "expected_url": "https://fastapi.tiangolo.com/features/"},
+  {"question": "Which open standards does FastAPI use to describe the API?", "expected_url": "https://fastapi.tiangolo.com/features/"},
+  {"question": "What does FastAPI include for automatic interactive API documentation?", "expected_url": "https://fastapi.tiangolo.com/features/"}
 ]

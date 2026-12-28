@@ -38,6 +38,10 @@ Ingest runs only when asked (`docker compose run --rm ingest`). `docker compose 
 
 Qdrant point IDs are UUID5 of the page URL and chunk index. Re-running ingest overwrites existing points instead of duplicating them.
 
+## Chunks are capped by characters as well as words (found in the first ingest run)
+
+The first ingest run failed: Ollama returned HTTP 500 for one chunk with 4,894 tokens, while the embedding context is 2,048 tokens. The chunker counted words, and a line with no spaces (in `advanced/stream-data.md`, up to 11,085 characters) counted as one word. Fix: lines longer than 1,500 characters are cut into pieces, and chunks close at 1,500 characters (newlines included). The largest chunk is now 1,500 characters, and this is checked by tests.
+
 ## Include lines resolve from the repo root (checked in Phase 2)
 
 Include lines such as `{* ../../docs_src/x.py *}` do not resolve relative to the Markdown file. Checked against the pinned FastAPI commit: 0 of 451 resolve from the page's folder, and all 451 resolve from the repo root after stripping the leading `../`. Ingest uses the repo-root rule.

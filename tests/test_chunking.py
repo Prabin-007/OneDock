@@ -84,8 +84,13 @@ def test_headings_inside_code_blocks_are_not_split():
 
 def test_heading_path_nests_correctly():
     text = "# Tutorial\nA\n## First Steps\nB\n### Run it\nC\n## Next\nD"
-    paths = [path for path, _ in split_sections(text)]
-    assert paths == ["Tutorial", "Tutorial > First Steps", "Tutorial > First Steps > Run it", "Tutorial > Next"]
+    sections = split_sections(text)
+    paths = [path for path, _ in sections]
+    # An intro moves down only one heading. "A" (Tutorial's intro) moves to "First
+    # Steps" and stops there, so it stays out of "Run it".
+    assert paths == ["Tutorial > First Steps", "Tutorial > First Steps > Run it", "Tutorial > Next"]
+    assert sections[0][1] == "A\nB"
+    assert sections[1][1] == "C"
 
 
 def test_pack_lines_respects_size_and_overlaps():
@@ -97,6 +102,43 @@ def test_pack_lines_respects_size_and_overlaps():
     # The end of one chunk should reappear at the start of the next (overlap).
     last_line_of_first = chunks[0].split("\n")[-1]
     assert last_line_of_first in chunks[1]
+
+
+def test_pack_lines_caps_characters_for_long_lines():
+    # One line with no spaces counts as a single word but is very long.
+    # It must still be cut into pieces small enough to embed.
+    long_line = "x" * 10000
+    chunks = pack_lines([long_line])
+    assert len(chunks) > 1
+    assert all(len(c) <= 1500 for c in chunks)
+
+
+def test_pack_lines_closes_chunks_at_character_cap():
+    lines = ["y" * 400] * 10  # few words, many characters
+    chunks = pack_lines(lines)
+    assert all(len(c) <= 1500 for c in chunks)
+
+
+def test_section_intro_stays_with_its_first_child_list():
+    # The intro line belongs to "FastAPI features", and the list belongs to its
+    # first subsection. The intro must not be left alone in its own chunk.
+    doc = (
+        "# Features\n"
+        "## FastAPI features\n"
+        "**FastAPI** gives you the following:\n"
+        "### Based on open standards\n"
+        "* OpenAPI for API definitions\n"
+        "* JSON Schema for data models\n"
+        "### Automatic docs\n"
+        "Interactive API documentation."
+    )
+    chunks = chunk_document(doc)
+    # No chunk may hold only the intro sentence.
+    assert not any(c.text.strip() == "**FastAPI** gives you the following:" for c in chunks)
+    # The intro and the list must share one chunk, under the subsection's heading path.
+    combined = [c for c in chunks if "gives you the following" in c.text and "OpenAPI" in c.text]
+    assert len(combined) == 1
+    assert combined[0].heading_path == "Features > FastAPI features > Based on open standards"
 
 
 def test_chunk_document_attaches_heading_path():

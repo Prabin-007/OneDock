@@ -50,9 +50,30 @@ Every number here comes from a real run on the machine listed below. Nothing is 
 |---|---|
 | to record | to record |
 
-## Failure drill (Phase 7)
+## Ingest and eval (Phases 6 and 9, measured on this machine)
 
-To record the commands and output of: stop Qdrant, `/ask`, `/ready`, restart Qdrant, `/ask`, `/ready`.
+| Item | Result |
+|---|---|
+| Ingest (full run, CPU embedding) | 8 min 19 s; 128 pages, 1,401 chunks |
+| Retrieval eval, hit-rate@5 | 21 / 21 (100%), 21 questions |
+| Retrieval eval, MRR (baseline, current chunking) | 0.909 on the original 21 questions; 0.899 on 24 questions after adding 3 features-page questions. Four questions rank the right page 2nd to 4th, not 1st. |
+| Baseline hit@5 with the 24 questions | 24 / 24 (100%) |
+| Narrowed intro rule (one heading step, intros of 30 words or fewer): hit@5 / MRR | 24 / 24 (100%) / 0.910, up from 0.899. The four questions that had dropped are back at rank 1. The editor-support question is at rank 2, the same as the baseline. 1,353 chunks, down from 1,401. |
+| First intro-carry version (no limit, cascades down): hit@5 / MRR | 24 / 24 (100%) / 0.830, down from 0.899. Editor-support question improved from rank 2 to 1. Four others got worse: rank 1 to 4 (email after response), rank 1 to 2 (HTTP Basic), rank 1 to 3 (worker processes), rank 1 to 2 (startup and shutdown). Two improved: rank 4 to 3 (minimal app), rank 3 to 2 (dependency on dependency). |
+| Caveat | Small question set, and expected pages were chosen after reading the docs. Treat as an early signal. |
+
+Earlier ingest runs failed twice, and both failures were fixed before the run above. See `decisions.md`.
+
+## Failure drill (Phase 7, measured on this machine)
+
+| Step | Result |
+|---|---|
+| `/ready` before the drill | 200 |
+| Qdrant stopped with `docker compose kill qdrant`, then `POST /ask` | 503, `"dependency": "qdrant"` |
+| `/ready` while Qdrant is down | 503, `qdrant: down`, `ollama: ok` |
+| Qdrant restarted, health check | healthy |
+| `/ready` after restart | 200 |
+| `/ask` after restart | 200. One real question ("What is FastAPI?") answered, with 5 numbered sources from the docs. The answer was partial: the matching chunk ended mid-list, so the model said the context was incomplete. Chunk boundary to investigate. |
 
 ## Security scan (Phase 4)
 

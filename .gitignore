@@ -10,6 +10,9 @@ __pycache__/
 .venv/
 venv/
 
+# Local learning notes (personal study material, not part of the repo)
+learning/
+
 # Local data and downloads
 docs-src-clone/
 data/

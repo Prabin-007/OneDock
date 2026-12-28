@@ -27,6 +27,8 @@ EXCLUDE_DIRS = {"about"}
 
 CHUNK_WORDS = 250  # target size per chunk
 OVERLAP_WORDS = 40  # words repeated between neighbouring chunks
+MAX_CHARS = 1500  # hard cap per chunk: keeps every chunk well under the 2048-token embedding limit
+INTRO_CARRY_WORDS = 30  # longest section intro that may move into its first child's chunk
 
 
 @dataclass
@@ -131,6 +133,7 @@ def split_sections(text: str) -> list[tuple[str, str]]:
     stack: list[tuple[int, str]] = []  # (level, title) for the current heading path
     body: list[str] = []
     in_fence = False
+    intro_carried = False  # True once the current body holds an intro carried from above
 
     def flush():
         content = "\n".join(body).strip()
@@ -144,9 +147,24 @@ def split_sections(text: str) -> list[tuple[str, str]]:
             in_fence = not in_fence
         heading = None if in_fence else re.match(r"^(#{1,6})\s+(.*\S)\s*$", line)
         if heading:
-            flush()
             level = len(heading.group(1))
             title = heading.group(2)
+            own_text = "\n".join(body).strip()
+            is_child = bool(stack) and level > stack[-1][0]
+            # A short intro above a child heading moves into that child's chunk, so it
+            # is never left alone. Only one step: an intro that already moved is not
+            # carried again, and a long intro stays separate.
+            keep_intro = (
+                is_child
+                and own_text != ""
+                and len(own_text.split()) <= INTRO_CARRY_WORDS
+                and not intro_carried
+            )
+            if keep_intro:
+                intro_carried = True
+            else:
+                flush()
+                intro_carried = False
             # Drop headings at the same or deeper level, then push this one.
             while stack and stack[-1][0] >= level:
                 stack.pop()
@@ -161,13 +179,28 @@ def pack_lines(lines: list[str], size: int = CHUNK_WORDS, overlap: int = OVERLAP
     """Group lines into chunks of about `size` words, repeating `overlap` words.
 
     Works on whole lines, not single words, so code keeps its indentation.
+
+    Why a character cap too: a line with no spaces (a long string or a base64
+    blob) counts as one word but many tokens, and Ollama's embedding input is
+    limited to 2048 tokens. So long lines are cut into pieces of MAX_CHARS, and
+    chunks are also closed when they reach MAX_CHARS.
     """
+    # Cut any single line longer than MAX_CHARS into pieces first.
+    pieces: list[str] = []
+    for line in lines:
+        if len(line) <= MAX_CHARS:
+            pieces.append(line)
+        else:
+            pieces.extend(line[i : i + MAX_CHARS] for i in range(0, len(line), MAX_CHARS))
+
     chunks: list[str] = []
     current: list[str] = []
-    count = 0
-    for line in lines:
+    count = 0  # words in current
+    chars = 0  # characters in current
+    for line in pieces:
         words = len(line.split())
-        if current and count + words > size:
+        # +1 for the newline that joins this line to the previous one.
+        if current and (count + words > size or chars + len(line) + 1 > MAX_CHARS):
             chunks.append("\n".join(current))
             # Carry the last few lines forward so context is not lost at the cut.
             carry: list[str] = []
@@ -178,9 +211,15 @@ def pack_lines(lines: list[str], size: int = CHUNK_WORDS, overlap: int = OVERLAP
                     break
                 carry.insert(0, prev)
                 carried += w
-            current, count = carry, carried
+            # Drop the carry if it would push the next chunk over the character cap.
+            if sum(len(c) + 1 for c in carry) + len(line) > MAX_CHARS:
+                carry, carried = [], 0
+            current = carry
+            count = carried
+            chars = sum(len(c) + 1 for c in carry)
         current.append(line)
         count += words
+        chars += len(line) + 1
     if current:
         chunks.append("\n".join(current))
     return [c for c in chunks if c.strip()]
