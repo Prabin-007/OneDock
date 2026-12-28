@@ -1,0 +1,77 @@
+name: rag-stack
+
+# The whole stack. `docker compose up` starts everything except the ingest job.
+# Startup order: ollama healthy -> ollama-init done -> qdrant healthy -> app.
+
+services:
+  # Ollama runs the embedding model (nomic-embed-text) that turns text into vectors.
+  # Its models live in a named volume so they are downloaded once, not on every start.
+  ollama:
+    image: ollama/ollama:0.40.26
+    volumes:
+      - ollama_models:/root/.ollama
+    healthcheck: ["CMD","ollama","list"]
+    restart: unless-stopped
+
+  # One-shot job. Pulls the embedding model if it is not already in the volume, then exits.
+  # `ollama list` can succeed before the model exists, so the script checks for the model by name.
+  # Exit code 0 is what the app waits for before it starts.
+  ollama-init:
+    image: ollama/ollama:0.40.26
+    depends_on:
+      ollama:
+        condition: service_healthy
+    environment:
+      - OLLAMA_HOST=http://ollama:11434
+    entrypoint: ["sh","-c","if ollama list | grep -q nomic-embed-text; then echo 'nomic-embed-text already present'; else ollama pull nomic-embed-text; fi"]
+    restart: "no"
+
+  # Qdrant is the vector database. It stores the document chunks and answers similarity searches.
+  # Its data lives in a named volume so the index survives restarts.
+  qdrant:
+    image: qdrant/qdrant:v1.21.0
+    volumes:
+      - qdrant_data:/qdrant/storage
+    healthcheck:
+      test: ["CMD","bash","-c",":> /dev/tcp/127.0.0.1/6333"]
+      interval: 5s
+      retries: 10
+    restart: unless-stopped
+
+  # The FastAPI app: POST /ask, GET /health, GET /ready on port 8000.
+  # It waits for the model to be pulled and for Qdrant to answer before it starts.
+  app:
+    build: .
+    ports:
+      - "8000:8000"
+    env_file: .env
+    depends_on:
+      ollama-init:
+        condition: service_completed_successfully
+      qdrant:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD","python","-c","import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health')"]
+      interval: 10s
+      retries: 3
+    restart: unless-stopped
+
+  # Loads the FastAPI docs into Qdrant. Off by default, so it only runs when asked:
+  #   docker compose run --rm ingest
+  ingest:
+    profiles: ["ingest"]
+    build: .
+    command: ["python","-m","src.ingest"]
+    env_file: .env
+    depends_on:
+      ollama:
+        condition: service_healthy
+      ollama-init:
+        condition: service_completed_successfully
+      qdrant:
+        condition: service_healthy
+
+# Named volumes keep data across `docker compose down`. Only `down -v` deletes them.
+volumes:
+  ollama_models:
+  qdrant_data:

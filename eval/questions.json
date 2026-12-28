@@ -1,0 +1,23 @@
+[
+  {"question": "How do I create a minimal FastAPI app and start it with a development server?", "expected_url": "https://fastapi.tiangolo.com/tutorial/first-steps/"},
+  {"question": "How do I declare a path parameter with a type so FastAPI validates it?", "expected_url": "https://fastapi.tiangolo.com/tutorial/path-params/"},
+  {"question": "How do I define a request body using a Pydantic model?", "expected_url": "https://fastapi.tiangolo.com/tutorial/body/"},
+  {"question": "What does the response_model parameter do in a path operation?", "expected_url": "https://fastapi.tiangolo.com/tutorial/response-model/"},
+  {"question": "How do I return a 404 error to the client when an item is not found?", "expected_url": "https://fastapi.tiangolo.com/tutorial/handling-errors/"},
+  {"question": "How do I split a large application into several files using APIRouter?", "expected_url": "https://fastapi.tiangolo.com/tutorial/bigger-applications/"},
+  {"question": "How do I run code after the response is sent, such as sending an email?", "expected_url": "https://fastapi.tiangolo.com/tutorial/background-tasks/"},
+  {"question": "How do I allow a frontend on another origin to call my API with CORS?", "expected_url": "https://fastapi.tiangolo.com/tutorial/cors/"},
+  {"question": "How do I write tests for a FastAPI app using TestClient?", "expected_url": "https://fastapi.tiangolo.com/tutorial/testing/"},
+  {"question": "How do I write a middleware that runs on every request?", "expected_url": "https://fastapi.tiangolo.com/tutorial/middleware/"},
+  {"question": "What is dependency injection in FastAPI and how do I use Depends?", "expected_url": "https://fastapi.tiangolo.com/tutorial/dependencies/"},
+  {"question": "How do I run cleanup code, such as closing a database session, after a dependency is used?", "expected_url": "https://fastapi.tiangolo.com/tutorial/dependencies/dependencies-with-yield/"},
+  {"question": "How do I write a dependency that itself depends on another dependency?", "expected_url": "https://fastapi.tiangolo.com/tutorial/dependencies/sub-dependencies/"},
+  {"question": "How do I implement the OAuth2 password flow with JWT bearer tokens?", "expected_url": "https://fastapi.tiangolo.com/tutorial/security/oauth2-jwt/"},
+  {"question": "How do I protect an endpoint with HTTP Basic authentication?", "expected_url": "https://fastapi.tiangolo.com/advanced/security/http-basic-auth/"},
+  {"question": "How do I run a FastAPI app inside a Docker container?", "expected_url": "https://fastapi.tiangolo.com/deployment/docker/"},
+  {"question": "How do I run several worker processes for a FastAPI app in production?", "expected_url": "https://fastapi.tiangolo.com/deployment/server-workers/"},
+  {"question": "How do I load application settings from environment variables?", "expected_url": "https://fastapi.tiangolo.com/advanced/settings/"},
+  {"question": "How do I run startup and shutdown code once, for example to share an HTTP client across requests?", "expected_url": "https://fastapi.tiangolo.com/advanced/lifespan/"},
+  {"question": "How does FastAPI behave behind a proxy such as Nginx or Traefik?", "expected_url": "https://fastapi.tiangolo.com/advanced/behind-a-proxy/"},
+  {"question": "How do I upload a file from a client in a FastAPI endpoint?", "expected_url": "https://fastapi.tiangolo.com/tutorial/request-files/"}
+]

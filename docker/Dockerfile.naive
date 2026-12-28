@@ -1,0 +1,21 @@
+# BEFORE image, kept for comparison only. The real image is the multi-stage
+# Dockerfile in the repo root. Do not use this one to run the app.
+#
+# Why it is "naive":
+# - Full python:3.12 base, which is much bigger than the slim base and has build tools.
+# - COPY . . runs before pip install, so any source edit invalidates the
+#   pip layer and every dependency is downloaded again on each rebuild.
+# - Runs as root.
+# - Whole repo is copied, including anything .dockerignore does not exclude.
+
+FROM python:3.12
+
+WORKDIR /app
+
+# Copy everything first. Editing any file, even a comment, busts the cache below.
+COPY . .
+
+# Install dependencies into the image's global Python.
+RUN pip install -r requirements.txt
+
+CMD uvicorn src.main:app --host 0.0.0.0 --port 8000
