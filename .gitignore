@@ -13,6 +13,9 @@ venv/
 # Local learning notes (personal study material, not part of the repo)
 learning/
 
+# Raw local test output (load test summaries, not part of the repo)
+results/
+
 # Local data and downloads
 docs-src-clone/
 data/

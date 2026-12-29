@@ -28,27 +28,44 @@ Every number here comes from a real run on the machine listed below. Nothing is 
 
 | Image | Size | Source |
 |---|---|---|
-| Naive (`docker/Dockerfile.naive`) | to record | `docker images` |
-| Multi-stage (`Dockerfile`) | to record | `docker images` |
+| Naive (`docker/Dockerfile.naive`) | 1.72 GB | `docker images` |
+| Multi-stage (`Dockerfile`) | 278 MB | `docker images` |
 
-## Rebuild after a one-line code change (Phase 4)
+The naive image is about 6 times larger. Part of the gap comes from the full `python:3.12` base image and part from copying the whole project before installing. The two changes are not separated here.
+
+First build time, from a cold start: naive 2 min 2 s, multi-stage 46 s. These are not a fair comparison, because the naive build downloads its larger base image. The fair comparison is the rebuild after a one-line code change, which is still to be measured.
+
+## Rebuild after a one-line code change (Phase 4, measured on a copy of the project)
 
 | Build | Time |
 |---|---|
-| Multi-stage, code change only | to record |
+| Multi-stage, first build (warm cache) | 2.9 s |
+| Multi-stage, rebuild after one-line change | 1.5 s |
+| Naive, first build (warm cache) | 20.0 s |
+| Naive, rebuild after one-line change | 19.2 s |
 
-## Start time (Phase 8)
+Caveats: one run each, with Docker's layer cache warm from earlier builds. The naive rebuild downloads its packages again from the network, so it depends on the connection speed. The timing is for the copy in `D:\Dev\_scratch\rebuild`, not the project folder.
+
+## Start time (Phase 8, measured on this machine)
+
+Timer starts before `docker compose up -d` and stops when `/ready` returns 200. One run each.
 
 | Scenario | Seconds until `/ready` returns 200 |
 |---|---|
-| Cold (empty model volume) | to record |
-| Warm (model volume kept) | to record |
+| Cold (model volume deleted, so the 274 MB model re-downloads) | 81 s |
+| Warm (model volume kept) | 17 s |
 
-## Memory per container after 50 questions (Phase 8)
+Note: a first attempt started the timer after `compose up` had returned, so it under-counted (3 s warm, 4 s cold). The numbers above are the corrected run.
 
-| Container | Memory |
-|---|---|
-| to record | to record |
+## Memory per container (Phase 8, measured)
+
+| Container | Idle after `/ready` | After 50 questions |
+|---|---|---|
+| app | 100 MiB | 118 MiB |
+| qdrant | 60 MiB | 67 MiB |
+| ollama | 138 MiB | 678 MiB |
+
+The 50-question run (`scripts/ask_50.py --confirm`, saved to `results/ask_50.txt`, git-ignored) sent the 24 eval questions, repeated to make 50. All 50 returned HTTP 200. Response time: median 2.8 s, min 1.2 s, max 4.8 s, total 147 s. The Ollama jump is the embedding model being loaded into memory for the first time. The run used the Claude API, so it cost a small amount of credit.
 
 ## Ingest and eval (Phases 6 and 9, measured on this machine)
 
