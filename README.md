@@ -82,7 +82,7 @@ Windows 11, Docker Desktop on WSL2. One run each. Full numbers and their caveats
 
 | Item | Result |
 |---|---|
-| App image size (multi-stage) | 278 MB |
+| App image size (Alpine, multi-stage) | 177 MB |
 | Naive image size (for comparison) | 1.72 GB |
 | Start, warm (model kept) | 17 s |
 | Start, cold (model re-downloaded) | 81 s |

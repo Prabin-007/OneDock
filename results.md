@@ -29,7 +29,10 @@ Every number here comes from a real run on the machine listed below. Nothing is 
 | Image | Size | Source |
 |---|---|---|
 | Naive (`docker/Dockerfile.naive`) | 1.72 GB | `docker images` |
-| Multi-stage (`Dockerfile`) | 278 MB | `docker images` |
+| Multi-stage on Debian slim (earlier build) | 278 MB | `docker images` |
+| Multi-stage on Alpine (current `Dockerfile`) | 177 MB | `docker images` |
+
+Alpine build, one run: 33.7 s, with the base image already downloaded.
 
 The naive image is about 6 times larger. Part of the gap comes from the full `python:3.12` base image and part from copying the whole project before installing. The two changes are not separated here.
 
@@ -101,9 +104,9 @@ Image: `rag-stack-app:latest`, base `python:3.12-slim` (Debian trixie). 153 pack
 | Whole image | 2 | 1 | 12 | 28 |
 | Our own packages | 0 | 0 | 0 | 0 |
 
-All three critical and high findings are in one package, `perl` 5.40.1, from the Debian base image. Docker Scout lists no fixed version for any of them yet. Our app code does not install `perl`. A base image update should remove them once Debian ships a fix.
+All three critical and high findings were in one package, `perl` 5.40.1, from the Debian base image. Docker Scout lists no fixed version for any of them. Our app code does not install `perl`.
 
-Scout's alternative, `python:alpine`, shows 0 critical and 1 high. It is not used here: switching base images changes the C library, and some Python packages may need to be rebuilt. That is a separate decision.
+**Decision: moved the app image to `python:3.12-alpine`.** Rescan of the Alpine image: 0 critical, 0 high, 5 medium, 1 low. Our packages still install and import, the eval gives the same result (24 of 24, MRR 0.910), and the non-root check still passes.
 
 Policy check: 5 of 7 met. The two not met are "copyleft licensed packages found" (363 packages) and "required supply chain attestations missing" (2 items). Neither is a security hole. Both need a decision about how the image is built and published.
 
