@@ -43,7 +43,7 @@ The first start downloads the embedding model (about 274 MB). Wait until the app
 curl.exe -s localhost:8000/ready
 ```
 
-When it returns `"ready":false`, the index isn't built yet. Build it once (about 7 minutes on a CPU):
+When it returns `"ready":false`, the index isn't built yet. Build it once (about 8 minutes on the measured machine; faster or slower depending on your CPU):
 
 ```powershell
 docker compose run --rm ingest
@@ -86,7 +86,7 @@ Windows 11, Docker Desktop on WSL2. One run each. Full numbers and their caveats
 | Naive image size (for comparison) | 1.72 GB |
 | Start, warm (model kept) | 17 s |
 | Start, cold (model re-downloaded) | 81 s |
-| Ingest (CPU) | about 7 minutes |
+| Ingest (CPU) | 8 min 19 s (one measured run) |
 
 ## Documentation
 

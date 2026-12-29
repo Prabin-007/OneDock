@@ -6,10 +6,10 @@ Every number here comes from a real run on the machine listed below. Nothing is 
 
 | Item | Value |
 |---|---|
-| CPU | to record |
-| RAM | to record |
-| OS | Windows 11 (version to record) |
-| Docker | Docker Desktop, WSL2 backend (version to record) |
+| CPU | Intel Core i5-12450H (12th gen), 8 cores, 12 threads |
+| RAM | 15.7 GB (Docker's VM was given about 7.6 GiB) |
+| OS | Windows 11 Home (build 26300) |
+| Docker | Docker Desktop 29.10.1, WSL2 backend |
 
 ## Phase 1 spike findings (measured)
 
@@ -92,11 +92,29 @@ Earlier ingest runs failed twice, and both failures were fixed before the run ab
 | `/ready` after restart | 200 |
 | `/ask` after restart | 200. One real question ("What is FastAPI?") answered, with 5 numbered sources from the docs. The answer was partial: the matching chunk ended mid-list, so the model said the context was incomplete. Chunk boundary to investigate. |
 
-## Security scan (Phase 4)
+## Security scan (Phase 4, measured on this machine with Docker Scout 1.28.0)
 
-| Tool | Critical | High | Medium | Low |
+Image: `rag-stack-app:latest`, base `python:3.12-slim` (Debian trixie). 153 packages.
+
+| Scope | Critical | High | Medium | Low |
 |---|---|---|---|---|
-| to record | to record | to record | to record | to record |
+| Whole image | 2 | 1 | 12 | 28 |
+| Our own packages | 0 | 0 | 0 | 0 |
+
+All three critical and high findings are in one package, `perl` 5.40.1, from the Debian base image. Docker Scout lists no fixed version for any of them yet. Our app code does not install `perl`. A base image update should remove them once Debian ships a fix.
+
+Scout's alternative, `python:alpine`, shows 0 critical and 1 high. It is not used here: switching base images changes the C library, and some Python packages may need to be rebuilt. That is a separate decision.
+
+Policy check: 5 of 7 met. The two not met are "copyleft licensed packages found" (363 packages) and "required supply chain attestations missing" (2 items). Neither is a security hole. Both need a decision about how the image is built and published.
+
+## Secrets and user checks (Phase 4, measured)
+
+| Check | Result |
+|---|---|
+| User inside the container | `app`, uid 1000 (not root) |
+| `.env` file inside the image | none |
+| Secret-like text in the image's build history | none found |
+| `ANTHROPIC` variables set inside the container | none |
 
 ## Retrieval quality (Phase 9)
 
