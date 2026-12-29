@@ -65,6 +65,25 @@ Make a RAG app that a new engineer can run on any machine with one command (`doc
 
 Interview notes and résumé bullets are written from the finished project's real numbers. They are not part of the repo, and the repo does not mention them.
 
+## Status (as of 2026-12-30)
+
+| Phase | Status |
+|---|---|
+| 0 Hygiene | Done |
+| 1 Spike | Done |
+| 2 App code and tests | Done: 25 offline tests pass |
+| 3 Naive image | Done: 1.72 GB; rebuild timed on a copy |
+| 4 Multi-stage image | Done: Alpine, 177 MB, 0 critical and 0 high in the scan |
+| 5 Compose | Done |
+| 6 Ingest | Done: 128 pages, 1,353 chunks |
+| 7 Failure drill | Done |
+| 8 Measurements | Done: startup, memory, rebuild, image sizes, 50-question load test |
+| 9 Eval | Retrieval done: hit@5 24 of 24, MRR 0.910. Answer quality not yet measured |
+| 10 Ship | CI done (green). GHCR publish fixed and reported working. Second-machine test next, on the user's spare PC. Demo video not started |
+| 11 Docs | README and results done. Learning notes done |
+
+The numbers and their caveats are in `results.md`. The reasons for each choice are in `decisions.md`.
+
 ## Out of scope for now
 
 - **Permanent live demo link.** It would keep a VM running, let anyone spend Anthropic credit through `/ask`, and needs authentication and rate limiting that the plan does not include. Revisit later as a separate phase. For now the second-machine test and demo video cover the "it runs elsewhere" proof.
