@@ -2,8 +2,6 @@
 
 A question-answering assistant over the FastAPI documentation. It runs the same way on any machine: one command, no Python setup.
 
-> Status: under construction. This README will be completed as the project is built. Measurements and the eval score are added only after real runs.
-
 ## Why this exists
 
 AI prototypes often only run on the machine they were built on. Setup breaks elsewhere, the embedding model downloads on every start, and a dead dependency crashes the app. OneDock packages a RAG stack so it starts reliably and recovers when a dependency fails.
@@ -19,10 +17,83 @@ docker compose up
 └─ ingest        profile "ingest" only: docs -> chunks -> embeddings -> index, then exits
 ```
 
+- **Embeddings:** Ollama runs `nomic-embed-text`, which turns text into 768 numbers.
+- **Search:** Qdrant stores the chunks and returns the 5 closest to a question.
+- **Answers:** Claude writes the answer from those chunks only, and the app attaches the source links itself.
+
 ## Quick start
 
-To be written in Phase 11, once the stack runs end to end.
+You need Docker Desktop, Git, and an Anthropic API key.
+
+```powershell
+git clone https://github.com/Prabin-007/OneDock.git
+cd OneDock
+Copy-Item .env.example .env
+```
+
+Open `.env` in a text editor and set `ANTHROPIC_API_KEY` to your key. Keep this file private, and never commit it.
+
+```powershell
+docker compose up -d
+```
+
+The first start downloads the embedding model (about 274 MB). Wait until the app is ready:
+
+```powershell
+curl.exe -s localhost:8000/ready
+```
+
+When it returns `"ready":false`, the index isn't built yet. Build it once (about 8 minutes on the measured machine; faster or slower depending on your CPU):
+
+```powershell
+docker compose run --rm ingest
+```
+
+Ask a question:
+
+```powershell
+Invoke-RestMethod -Method Post -Uri http://localhost:8000/ask -ContentType 'application/json' -Body '{"question":"What is FastAPI?"}'
+```
+
+Each `/ask` call uses Claude and costs a small amount of credit. Ingest and the eval do not.
+
+To stop the stack and keep the model and the index, run `docker compose down`. Do not add `-v`, because that deletes them.
 
 ## Evaluation
 
-To be filled in Phase 9 with the hit-rate@5 result from `eval/run_eval.py`.
+A retrieval check with 24 questions about the FastAPI docs. It asks whether the right docs page is in the top 5 results, and it uses no Claude credit.
+
+| Metric | Result |
+|---|---|
+| hit@5 (right page in the top 5) | 24 of 24 (100%) |
+| MRR (how high the right page ranks) | 0.910 |
+
+Run it yourself with:
+
+```powershell
+docker compose run --rm -v "${PWD}/eval:/app/eval" ingest python -m eval.run_eval
+```
+
+The question set is small, and the expected pages were chosen after reading the docs, so treat these numbers as an early signal.
+
+## Measured on two machines
+
+One run each. Full numbers and their caveats are in [results.md](results.md).
+
+| Item | Main laptop (i5-12450H, 15.7 GB, Windows 11) | Second machine (i5 7th gen, 24 GB, Windows) |
+|---|---|---|
+| App image size (Alpine, multi-stage) | 177 MB | 177 MB (pulled from GHCR) |
+| Naive image size (for comparison) | 1.72 GB | not measured |
+| Start, warm (model kept) | 17 s | 0.3 s for the model step (the app started 0.4 s later) |
+| Start, cold (model re-downloaded) | 81 s | not measured |
+| Ingest (CPU) | 8 min 19 s | 9 min 40 s |
+| Failure drill | Passed | Passed |
+
+The second machine pulled the published image from GHCR and ran the same steps as the README, including the failure drill. The first-time model download there was not measured.
+
+## Documentation
+
+- [decisions.md](decisions.md): why each design choice was made
+- [results.md](results.md): every measured number
+- [CLAUDE.md](CLAUDE.md): the build brief
+- [PLAN.md](PLAN.md): the phases

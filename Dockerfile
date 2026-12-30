@@ -3,8 +3,10 @@
 # result, so compilers and pip caches never reach the final image.
 
 # ---- Stage 1: builder -------------------------------------------------------
-# Why slim: much smaller than the full python image, but still has a normal Python.
-FROM python:3.12-slim AS builder
+# Why alpine: the smallest base, and no known critical or high findings in the
+# current scan (the Debian base had an unfixed perl issue). Alpine uses musl, not
+# glibc, so packages must come as musllinux wheels, which this build checks.
+FROM python:3.12-alpine AS builder
 
 # Why WORKDIR: relative paths below resolve here, not at the filesystem root.
 WORKDIR /build
@@ -20,11 +22,11 @@ RUN python -m venv /venv \
     && /venv/bin/pip install --no-cache-dir -r requirements.txt
 
 # ---- Stage 2: runtime -------------------------------------------------------
-FROM python:3.12-slim
+FROM python:3.12-alpine
 
 # Why a non-root user: if the app is compromised, the attacker does not get root
-# inside the container. --create-home gives the user a home folder.
-RUN useradd --create-home app
+# inside the container. Alpine uses adduser (not useradd); -D means no password.
+RUN adduser -D app
 
 WORKDIR /app
 
@@ -49,7 +51,7 @@ USER app
 EXPOSE 8000
 
 # Why this health check: Docker marks the container unhealthy if /health
-# fails. The slim image has no curl, so Python does the HTTP request.
+# fails. The image has no curl, so Python does the HTTP request.
 # A failed request raises an error, which gives a non-zero exit code.
 HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 CMD ["python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health', timeout=4)"]
 

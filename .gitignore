@@ -13,6 +13,12 @@ venv/
 # Local learning notes (personal study material, not part of the repo)
 learning/
 
+# Raw local test output (load test summaries, not part of the repo)
+results/
+
+# Project brief for Claude Code (kept local, not part of the repo)
+CLAUDE.md
+
 # Local data and downloads
 docs-src-clone/
 data/

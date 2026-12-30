@@ -6,10 +6,27 @@ Every number here comes from a real run on the machine listed below. Nothing is 
 
 | Item | Value |
 |---|---|
-| CPU | to record |
-| RAM | to record |
-| OS | Windows 11 (version to record) |
+| CPU | Intel Core i5-12450H (12th gen), 8 cores, 12 threads |
+| RAM | 15.7 GB (Docker's VM was given about 7.6 GiB) |
+| OS | Windows 11 Home (build 26300) |
+| Docker | Docker Desktop 29.10.1, WSL2 backend |
+
+## Second machine (spare PC, Phase 10)
+
+| Item | Value |
+|---|---|
+| CPU | Intel Core i5, 7th gen, 3.0 GHz, 4 logical processors |
+| RAM | 24 GB (one 16 GB and one 8 GB module, both on channel A) |
 | Docker | Docker Desktop, WSL2 backend (version to record) |
+| Pull from GHCR | Worked after the PC's clock was corrected (an expired-certificate error came from a wrong date) |
+| Stack and readiness | `/ready` false before ingest, true after ingest |
+| Ask a question | Answered; checked in the browser at `/docs` |
+| Answer check: 8 questions with a known correct page | 8 of 8 cited the expected page (manual check, one run) |
+| Off-topic check: "What is the capital of France?" | The app said it did not know, instead of inventing an answer (manual check, one run) |
+| Failure drill | Matched the main machine: 503 naming Qdrant, `/ready` red, then recovered after restart |
+| Ingest, full run (`Measure-Command`) | 9 min 40 s (579.5 s), one run |
+| Warm start: `ollama-init` (model already in volume) | 0.3 s (11:46:30.8 to 11:46:31.1). The app started 0.4 s later |
+| First `compose up -d` with model download | not measured: the time was not recorded |
 
 ## Phase 1 spike findings (measured)
 
@@ -28,27 +45,47 @@ Every number here comes from a real run on the machine listed below. Nothing is 
 
 | Image | Size | Source |
 |---|---|---|
-| Naive (`docker/Dockerfile.naive`) | to record | `docker images` |
-| Multi-stage (`Dockerfile`) | to record | `docker images` |
+| Naive (`docker/Dockerfile.naive`) | 1.72 GB | `docker images` |
+| Multi-stage on Debian slim (earlier build) | 278 MB | `docker images` |
+| Multi-stage on Alpine (current `Dockerfile`) | 177 MB | `docker images` |
 
-## Rebuild after a one-line code change (Phase 4)
+Alpine build, one run: 33.7 s, with the base image already downloaded.
+
+The naive image is about 6 times larger. Part of the gap comes from the full `python:3.12` base image and part from copying the whole project before installing. The two changes are not separated here.
+
+First build time, from a cold start: naive 2 min 2 s, multi-stage 46 s. These are not a fair comparison, because the naive build downloads its larger base image. The fair comparison is the rebuild after a one-line code change, which is still to be measured.
+
+## Rebuild after a one-line code change (Phase 4, measured on a copy of the project)
 
 | Build | Time |
 |---|---|
-| Multi-stage, code change only | to record |
+| Multi-stage, first build (warm cache) | 2.9 s |
+| Multi-stage, rebuild after one-line change | 1.5 s |
+| Naive, first build (warm cache) | 20.0 s |
+| Naive, rebuild after one-line change | 19.2 s |
 
-## Start time (Phase 8)
+Caveats: one run each, with Docker's layer cache warm from earlier builds. The naive rebuild downloads its packages again from the network, so it depends on the connection speed. The timing is for the copy in `D:\Dev\_scratch\rebuild`, not the project folder.
+
+## Start time (Phase 8, measured on this machine)
+
+Timer starts before `docker compose up -d` and stops when `/ready` returns 200. One run each.
 
 | Scenario | Seconds until `/ready` returns 200 |
 |---|---|
-| Cold (empty model volume) | to record |
-| Warm (model volume kept) | to record |
+| Cold (model volume deleted, so the 274 MB model re-downloads) | 81 s |
+| Warm (model volume kept) | 17 s |
 
-## Memory per container after 50 questions (Phase 8)
+Note: a first attempt started the timer after `compose up` had returned, so it under-counted (3 s warm, 4 s cold). The numbers above are the corrected run.
 
-| Container | Memory |
-|---|---|
-| to record | to record |
+## Memory per container (Phase 8, measured)
+
+| Container | Idle after `/ready` | After 50 questions |
+|---|---|---|
+| app | 100 MiB | 118 MiB |
+| qdrant | 60 MiB | 67 MiB |
+| ollama | 138 MiB | 678 MiB |
+
+The 50-question run (`scripts/ask_50.py --confirm`, saved to `results/ask_50.txt`, git-ignored) sent the 24 eval questions, repeated to make 50. All 50 returned HTTP 200. Response time: median 2.8 s, min 1.2 s, max 4.8 s, total 147 s. The Ollama jump is the embedding model being loaded into memory for the first time. The run used the Claude API, so it cost a small amount of credit.
 
 ## Ingest and eval (Phases 6 and 9, measured on this machine)
 
@@ -75,15 +112,34 @@ Earlier ingest runs failed twice, and both failures were fixed before the run ab
 | `/ready` after restart | 200 |
 | `/ask` after restart | 200. One real question ("What is FastAPI?") answered, with 5 numbered sources from the docs. The answer was partial: the matching chunk ended mid-list, so the model said the context was incomplete. Chunk boundary to investigate. |
 
-## Security scan (Phase 4)
+## Security scan (Phase 4, measured on this machine with Docker Scout 1.28.0)
 
-| Tool | Critical | High | Medium | Low |
+Image: `rag-stack-app:latest`, base `python:3.12-slim` (Debian trixie). 153 packages.
+
+| Scope | Critical | High | Medium | Low |
 |---|---|---|---|---|
-| to record | to record | to record | to record | to record |
+| Whole image | 2 | 1 | 12 | 28 |
+| Our own packages | 0 | 0 | 0 | 0 |
+
+All three critical and high findings were in one package, `perl` 5.40.1, from the Debian base image. Docker Scout lists no fixed version for any of them. Our app code does not install `perl`.
+
+**Decision: moved the app image to `python:3.12-alpine`.** Rescan of the Alpine image: 0 critical, 0 high, 5 medium, 1 low. Our packages still install and import, the eval gives the same result (24 of 24, MRR 0.910), and the non-root check still passes.
+
+Policy check: 5 of 7 met. The two not met are "copyleft licensed packages found" (363 packages) and "required supply chain attestations missing" (2 items). Neither is a security hole. Both need a decision about how the image is built and published.
+
+## Secrets and user checks (Phase 4, measured)
+
+| Check | Result |
+|---|---|
+| User inside the container | `app`, uid 1000 (not root) |
+| `.env` file inside the image | none |
+| Secret-like text in the image's build history | none found |
+| `ANTHROPIC` variables set inside the container | none |
 
 ## Retrieval quality (Phase 9)
 
 | Metric | Value |
 |---|---|
-| hit-rate@5 | to record |
-| Questions evaluated | to record |
+| hit-rate@5 | 24 of 24 (100%) |
+| MRR | 0.910 |
+| Questions evaluated | 24 |

@@ -1,0 +1,69 @@
+# CI: runs the tests on every push, and publishes the Docker image on version tags.
+#
+# Two jobs:
+#   test    runs on every push and pull request. Offline tests only, no Docker, no API key.
+#   publish runs only when a tag like v1.0.0 is pushed. Builds the image and pushes it
+#           to GitHub Container Registry (GHCR), tagged with the version and the commit.
+#
+# Why GITHUB_TOKEN and no stored password: GitHub gives each workflow run a short-lived
+# token. It is enough to push to GHCR for this repo, so no secret needs to be stored.
+
+name: CI
+
+on:
+  push:
+    branches: ["**"]
+    tags: ["v*"]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Get the code
+        uses: actions/checkout@v4
+
+      - name: Install Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      # Why requirements-dev.txt: it pins the same runtime versions as the image, plus pytest.
+      - name: Install pinned dependencies
+        run: python -m pip install -r requirements-dev.txt
+
+      - name: Run tests
+        run: python -m pytest -q
+
+  publish:
+    # Only for tags, and only after the tests pass.
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: test
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write   # lets the workflow push to GHCR
+    steps:
+      - name: Get the code
+        uses: actions/checkout@v4
+
+      # Image names must be lowercase, but the GitHub owner name may have capitals.
+      - name: Work out the image name
+        run: |
+          echo "IMAGE=ghcr.io/${GITHUB_REPOSITORY,,}" >> "$GITHUB_ENV"
+          echo "VERSION=${GITHUB_REF_NAME}" >> "$GITHUB_ENV"
+          echo "COMMIT=${GITHUB_SHA::7}" >> "$GITHUB_ENV"
+
+      - name: Log in to GHCR
+        run: echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+
+      # Builds the multi-stage Dockerfile at the repo root.
+      - name: Build the image
+        run: docker build -t "$IMAGE:$VERSION" -t "$IMAGE:sha-$COMMIT" .
+
+      # Tagging with the commit as well as the version lets you find the exact code
+      # behind any image.
+      - name: Push the image
+        run: |
+          docker push "$IMAGE:$VERSION"
+          docker push "$IMAGE:sha-$COMMIT"
