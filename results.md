@@ -17,7 +17,10 @@ Every number here comes from a real run on the machine listed below. Nothing is 
 |---|---|
 | CPU | Intel Core i5, 7th gen, 3.0 GHz, 4 logical processors |
 | RAM | 24 GB (one 16 GB and one 8 GB module, both on channel A) |
-| Docker | Docker Desktop, WSL2 backend (version to record) |
+| OS | Windows 10 |
+| GPU | NVIDIA GeForce GTX 1050 Ti (not used: the compose file does not request GPU access, so all runs were CPU-only) |
+| Age | About 10 years old |
+| Docker | Docker Desktop 4.102, Docker Engine 29.10.1, WSL2 backend |
 | Pull from GHCR | Worked after the PC's clock was corrected (an expired-certificate error came from a wrong date) |
 | Stack and readiness | `/ready` false before ingest, true after ingest |
 | Ask a question | Answered; checked in the browser at `/docs` |

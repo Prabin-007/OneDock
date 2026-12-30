@@ -80,7 +80,7 @@ The question set is small, and the expected pages were chosen after reading the 
 
 One run each. Full numbers and their caveats are in [results.md](results.md).
 
-| Item | Main laptop (i5-12450H, 15.7 GB, Windows 11) | Second machine (i5 7th gen, 24 GB, Windows) |
+| Item | Main laptop (i5-12450H, 15.7 GB, Windows 11) | Second machine (i5 7th gen, 24 GB, Windows 10, about 10 years old; GPU not used) |
 |---|---|---|
 | App image size (Alpine, multi-stage) | 177 MB | 177 MB (pulled from GHCR) |
 | Naive image size (for comparison) | 1.72 GB | not measured |
