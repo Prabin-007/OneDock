@@ -11,7 +11,7 @@ Every number here comes from a real run on the machine listed below. Nothing is 
 | OS | Windows 11 Home (build 26300) |
 | Docker | Docker Desktop 29.10.1, WSL2 backend |
 
-## Second machine (spare PC, Phase 10)
+## Second machine (Phase 10)
 
 | Item | Value |
 |---|---|

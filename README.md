@@ -95,5 +95,4 @@ The second machine pulled the published image from GHCR and ran the same steps a
 
 - [decisions.md](decisions.md): why each design choice was made
 - [results.md](results.md): every measured number
-- [CLAUDE.md](CLAUDE.md): the build brief
 - [PLAN.md](PLAN.md): the phases
