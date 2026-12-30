@@ -38,6 +38,12 @@ Ingest runs only when asked (`docker compose run --rm ingest`). `docker compose 
 
 Qdrant point IDs are UUID5 of the page URL and chunk index. Re-running ingest overwrites existing points instead of duplicating them.
 
+## Compose pulls the published image; local builds use a separate file
+
+`docker-compose.yml` now pulls `ghcr.io/prabin-007/onedock:v0.1.0` for the app and the ingest job. A machine needs only that file and a `.env` to run the stack, which is the goal in the brief. Local builds from source are in `docker-compose.build.yml`, used with `docker compose -f docker-compose.yml -f docker-compose.build.yml up -d --build`.
+
+The trade-off: a pulled image can lag behind the source. Each release needs a new tag before the compose file is updated to use it.
+
 ## Alpine base image for the app (Phase 4 security decision)
 
 The Debian slim base had 2 critical and 1 high vulnerability, all in the `perl` package, with no fix available. Alpine's base had none. We switched the app image to `python:3.12-alpine`. Result: 177 MB (down from 278 MB), 0 critical and 0 high in the rescan, and the same eval score.

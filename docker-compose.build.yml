@@ -1,0 +1,12 @@
+# Local development: build the app image from this folder instead of pulling it.
+#
+# Use it with the main file, like this:
+#   docker compose -f docker-compose.yml -f docker-compose.build.yml up -d --build
+#
+# Why a separate file: the main docker-compose.yml only pulls the published image,
+# so a machine with just that file and a .env can run the stack.
+services:
+  app:
+    build: .
+  ingest:
+    build: .

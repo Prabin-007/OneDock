@@ -44,9 +44,10 @@ services:
   # The FastAPI app: POST /ask, GET /health, GET /ready on port 8000.
   # It waits for the model to be pulled and for Qdrant to answer before it starts.
   app:
-    build: .
-    # Both app and ingest use this one image name, so they always run the same code.
-    image: rag-stack-app:latest
+    # The published image from GitHub Container Registry. Pulled, not built, so any
+    # machine can run it with only this file and a .env. For local builds from source,
+    # see docker-compose.build.yml.
+    image: ghcr.io/prabin-007/onedock:v0.1.0
     ports:
       - "8000:8000"
     env_file: .env
@@ -66,8 +67,8 @@ services:
   #   docker compose run --rm ingest
   ingest:
     profiles: ["ingest"]
-    build: .
-    image: rag-stack-app:latest
+    # Same image as app, so ingest always runs the same code as the app.
+    image: ghcr.io/prabin-007/onedock:v0.1.0
     command: ["python","-m","src.ingest"]
     env_file: .env
     depends_on:
