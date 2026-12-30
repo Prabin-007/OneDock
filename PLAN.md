@@ -79,7 +79,7 @@ Interview notes and résumé bullets are written from the finished project's rea
 | 7 Failure drill | Done |
 | 8 Measurements | Done: startup, memory, rebuild, image sizes, 50-question load test |
 | 9 Eval | Retrieval done: hit@5 24 of 24, MRR 0.910. Answer quality not yet measured |
-| 10 Ship | CI done (green). GHCR publish fixed and reported working. Second-machine test next, on the user's spare PC. Demo video not started |
+| 10 Ship | Done: CI green; GHCR image `v0.1.0` published and pulled; second-machine test passed on the spare PC; demo video recorded |
 | 11 Docs | README and results done. Learning notes done |
 
 The numbers and their caveats are in `results.md`. The reasons for each choice are in `decisions.md`.
