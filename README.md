@@ -76,17 +76,20 @@ docker compose run --rm -v "${PWD}/eval:/app/eval" ingest python -m eval.run_eva
 
 The question set is small, and the expected pages were chosen after reading the docs, so treat these numbers as an early signal.
 
-## Measured on one machine
+## Measured on two machines
 
-Windows 11, Docker Desktop on WSL2. One run each. Full numbers and their caveats are in [results.md](results.md).
+One run each. Full numbers and their caveats are in [results.md](results.md).
 
-| Item | Result |
-|---|---|
-| App image size (Alpine, multi-stage) | 177 MB |
-| Naive image size (for comparison) | 1.72 GB |
-| Start, warm (model kept) | 17 s |
-| Start, cold (model re-downloaded) | 81 s |
-| Ingest (CPU) | 8 min 19 s (one measured run) |
+| Item | Main laptop (i5-12450H, 15.7 GB, Windows 11) | Second machine (i5 7th gen, 24 GB, Windows) |
+|---|---|---|
+| App image size (Alpine, multi-stage) | 177 MB | 177 MB (pulled from GHCR) |
+| Naive image size (for comparison) | 1.72 GB | not measured |
+| Start, warm (model kept) | 17 s | 0.3 s for the model step (the app started 0.4 s later) |
+| Start, cold (model re-downloaded) | 81 s | not measured |
+| Ingest (CPU) | 8 min 19 s | 9 min 40 s |
+| Failure drill | Passed | Passed |
+
+The second machine pulled the published image from GHCR and ran the same steps as the README, including the failure drill. The first-time model download there was not measured.
 
 ## Documentation
 
