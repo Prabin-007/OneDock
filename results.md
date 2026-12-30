@@ -21,6 +21,7 @@ Every number here comes from a real run on the machine listed below. Nothing is 
 | Pull from GHCR | Worked after the PC's clock was corrected (an expired-certificate error came from a wrong date) |
 | Stack and readiness | `/ready` false before ingest, true after ingest |
 | Ask a question | Answered; checked in the browser at `/docs` |
+| Answer check: 8 questions with a known correct page | 8 of 8 cited the expected page (manual check, one run) |
 | Failure drill | Matched the main machine: 503 naming Qdrant, `/ready` red, then recovered after restart |
 | Ingest, full run (`Measure-Command`) | 9 min 40 s (579.5 s), one run |
 | Warm start: `ollama-init` (model already in volume) | 0.3 s (11:46:30.8 to 11:46:31.1). The app started 0.4 s later |
