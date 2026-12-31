@@ -17,6 +17,7 @@ Every number here comes from a real run on the machine listed below. Nothing is 
 |---|---|
 | CPU | Intel Core i5, 7th gen, 3.0 GHz, 4 logical processors |
 | RAM | 24 GB (one 16 GB and one 8 GB module, both on channel A) |
+| Memory available to Docker | 11.66 GiB (main laptop: about 7.6 GiB) |
 | OS | Windows 10 |
 | GPU | NVIDIA GeForce GTX 1050 Ti (not used: the compose file does not request GPU access, so all runs were CPU-only) |
 | Age | About 10 years old |
@@ -27,9 +28,23 @@ Every number here comes from a real run on the machine listed below. Nothing is 
 | Answer check: 8 questions with a known correct page | 8 of 8 cited the expected page (manual check, one run) |
 | Off-topic check: "What is the capital of France?" | The app said it did not know, instead of inventing an answer (manual check, one run) |
 | Failure drill | Matched the main machine: 503 naming Qdrant, `/ready` red, then recovered after restart |
-| Ingest, full run (`Measure-Command`) | 9 min 40 s (579.5 s), one run |
-| Warm start: `ollama-init` (model already in volume) | 0.3 s (11:46:30.8 to 11:46:31.1). The app started 0.4 s later |
-| First `compose up -d` with model download | not measured: the time was not recorded |
+| Ingest, full run (`Measure-Command`) | 9 min 40 s (579.5 s), one run (earlier run) |
+| Warm start: `ollama-init` (model already in volume) | 0.3 s (11:46:30.8 to 11:46:31.1). The app started 0.4 s later (earlier run) |
+
+**Clean test run, second machine (all images removed first, volumes deleted first, one run each)**
+
+| Step | Result |
+|---|---|
+| Clone the repo | 1.6 s |
+| Pull the images (`docker compose pull`, three images in parallel) | 14.1 min (845.8 s). Qdrant 102 s, app 61 s, Ollama 846 s |
+| First `docker compose up -d` (includes the model download) | 12.5 s. A second value, 12.7 s, was also reported; not yet confirmed which run it belongs to |
+| Ingest (`Measure-Command`) | 9.4 min (566.2 s) |
+| Warm start to `/ready` 200 (model in volume, index kept) | 21.0 s |
+| Cold start to `/ready` 200 (model volume deleted, index kept) | 81.3 s |
+| Naive image build | 2 min 0 s (119.1 s) |
+| Naive image size | 1.72 GB disk usage (437 MB content) |
+
+Memory at idle on this run: app 100.8 MiB, Qdrant 23.0 MiB, Ollama 134.8 MiB. The Docker VM reported 11.66 GiB available for this run.
 
 ## Phase 1 spike findings (measured)
 
@@ -56,7 +71,7 @@ Alpine build, one run: 33.7 s, with the base image already downloaded.
 
 The naive image is about 6 times larger. Part of the gap comes from the full `python:3.12` base image and part from copying the whole project before installing. The two changes are not separated here.
 
-First build time, from a cold start: naive 2 min 2 s, multi-stage 46 s. These are not a fair comparison, because the naive build downloads its larger base image. The fair comparison is the rebuild after a one-line code change, which is still to be measured.
+First build time, from a cold start: naive 2 min 2 s, multi-stage 46 s. These are not a fair comparison, because the naive build downloads its larger base image. The fair comparison is the rebuild after a one-line code change, measured below.
 
 ## Rebuild after a one-line code change (Phase 4, measured on a copy of the project)
 
@@ -69,7 +84,7 @@ First build time, from a cold start: naive 2 min 2 s, multi-stage 46 s. These ar
 
 Caveats: one run each, with Docker's layer cache warm from earlier builds. The naive rebuild downloads its packages again from the network, so it depends on the connection speed. The timing is for the copy in `D:\Dev\_scratch\rebuild`, not the project folder.
 
-## Start time (Phase 8, measured on this machine)
+## Start time (Phase 8, main laptop)
 
 Timer starts before `docker compose up -d` and stops when `/ready` returns 200. One run each.
 

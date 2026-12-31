@@ -43,7 +43,7 @@ The first start downloads the embedding model (about 274 MB). Wait until the app
 curl.exe -s localhost:8000/ready
 ```
 
-When it returns `"ready":false`, the index isn't built yet. Build it once (about 8 minutes on the measured machine; faster or slower depending on your CPU):
+When it returns `"ready":false`, the index isn't built yet. Build it once (about 8 to 10 minutes on the two measured machines; it depends on your CPU):
 
 ```powershell
 docker compose run --rm ingest
@@ -83,13 +83,15 @@ One run each. Full numbers and their caveats are in [results.md](results.md).
 | Item | Main laptop (i5-12450H, 15.7 GB, Windows 11) | Second machine (i5 7th gen, 24 GB, Windows 10, about 10 years old; GPU not used) |
 |---|---|---|
 | App image size (Alpine, multi-stage) | 177 MB | 177 MB (pulled from GHCR) |
-| Naive image size (for comparison) | 1.72 GB | not measured |
-| Start, warm (model kept) | 17 s | 0.3 s for the model step (the app started 0.4 s later) |
-| Start, cold (model re-downloaded) | 81 s | not measured |
-| Ingest (CPU) | 8 min 19 s | 9 min 40 s |
+| Naive image size (for comparison) | 1.72 GB | 1.72 GB |
+| Image pull, first time (all three images) | not measured | 14.1 min |
+| First start, with model download | not measured | 12.5 s |
+| Start, warm (model kept) | 17 s | 21 s |
+| Start, cold (model re-downloaded) | 81 s | 81 s |
+| Ingest (CPU) | 8 min 19 s | 9.4 min (clean run); 9 min 40 s (earlier run) |
 | Failure drill | Passed | Passed |
 
-The second machine pulled the published image from GHCR and ran the same steps as the README, including the failure drill. The first-time model download there was not measured.
+The second machine pulled the published image from GHCR and ran the same steps as the README, including the failure drill. The main laptop's first-time pull and first start were not recorded, so those cells stay empty. Full numbers and their caveats are in [results.md](results.md).
 
 ## Documentation
 
