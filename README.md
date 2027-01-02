@@ -58,7 +58,6 @@ Invoke-RestMethod -Method Post -Uri http://localhost:8000/ask -ContentType 'appl
 Each `/ask` call uses Claude and costs a small amount of credit. Ingest and the eval do not.
 
 To stop the stack and keep the model and the index, run `docker compose down`. Do not add `-v`, because that deletes them.
-
 ## Evaluation
 
 A retrieval check with 24 questions about the FastAPI docs. It asks whether the right docs page is in the top 5 results, and it uses no Claude credit.
