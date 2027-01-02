@@ -52,12 +52,15 @@ docker compose run --rm ingest
 Ask a question:
 
 ```powershell
-Invoke-RestMethod -Method Post -Uri http://localhost:8000/ask -ContentType 'application/json' -Body '{"question":"What is FastAPI?"}'
+Invoke-RestMethod -Method Post -Uri http://localhost:8000/ask -ContentType 'application/json' -Body '{"question":"What is FastAPI?"}' | Format-List
 ```
+
+PowerShell shows only the first few sources. To see all of them, open http://localhost:8000/docs and try `POST /ask` there.
 
 Each `/ask` call uses Claude and costs a small amount of credit. Ingest and the eval do not.
 
 To stop the stack and keep the model and the index, run `docker compose down`. Do not add `-v`, because that deletes them.
+
 ## Evaluation
 
 A retrieval check with 24 questions about the FastAPI docs. It asks whether the right docs page is in the top 5 results, and it uses no Claude credit.
@@ -84,13 +87,12 @@ One run each. Full numbers and their caveats are in [results.md](results.md).
 | App image size (Alpine, multi-stage) | 177 MB | 177 MB (pulled from GHCR) |
 | Naive image size (for comparison) | 1.72 GB | 1.72 GB |
 | Image pull, first time (all three images) | not measured | 14.1 min |
-| First start, with model download | not measured | 12.5 s |
-| Start, warm (model kept) | 17 s | 21 s |
-| Start, cold (model re-downloaded) | 81 s | 81 s |
+| Start until ready, warm (model kept) | 17 s | 21 s |
+| Start until ready, cold (model re-downloaded) | 81 s | 81 s |
 | Ingest (CPU) | 8 min 19 s | 9.4 min (clean run); 9 min 40 s (earlier run) |
 | Failure drill | Passed | Passed |
 
-The second machine pulled the published image from GHCR and ran the same steps as the README, including the failure drill. The main laptop's first-time pull and first start were not recorded, so those cells stay empty. Full numbers and their caveats are in [results.md](results.md).
+The second machine pulled the published image from GHCR and ran the same steps as the README, including the failure drill. The main laptop's first-time image pull was not recorded. Full numbers and their caveats are in [results.md](results.md).
 
 ## Documentation
 
